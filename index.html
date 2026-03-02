@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Coloriseur IA Personnel</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; color: #333; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 900px; width: 100%; text-align: center; }
+        .api-section { background: #fff3cd; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ffeeba; }
+        input[type="text"] { width: 80%; padding: 10px; margin-top: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        .preview-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        img { width: 100%; height: auto; border-radius: 8px; border: 1px solid #ddd; background: #eee; min-height: 200px; object-fit: contain; }
+        .controls { margin: 20px 0; border-top: 1px solid #eee; padding-top: 20px; }
+        .btn { background: #28a745; color: white; border: none; padding: 12px 30px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 1.1rem; }
+        .btn:disabled { background: #6c757d; }
+        #status { margin-top: 10px; font-weight: bold; color: #007bff; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🎨 Coloriseur de Photos</h2>
+    
+    <div class="api-section">
+        <strong>1. Configuration :</strong><br>
+        <small>Collez votre clé API DeepAI ici :</small><br>
+        <input type="text" id="apiKeyInput" placeholder="Ex: 12345678-abcd-efgh-..." value="">
+    </div>
+
+    <div class="controls">
+        <strong>2. Image :</strong> 
+        <input type="file" id="fileInput" accept="image/*">
+        <button class="btn" id="startBtn">Coloriser l'image</button>
+    </div>
+
+    <div id="status"></div>
+
+    <div class="preview-container">
+        <div>
+            <p>Avant (Noir & Blanc)</p>
+            <img id="beforeView" src="">
+        </div>
+        <div>
+            <p>Après (Couleur)</p>
+            <img id="afterView" src="">
+        </div>
+    </div>
+    
+    <br>
+    <a id="dlLink" style="display:none" class="btn" style="background:#007bff">Télécharger le résultat</a>
+</div>
+
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const startBtn = document.getElementById('startBtn');
+    const status = document.getElementById('status');
+    const beforeView = document.getElementById('beforeView');
+    const afterView = document.getElementById('afterView');
+    const dlLink = document.getElementById('dlLink');
+
+    // Afficher l'image dès qu'on la choisit
+    fileInput.onchange = () => {
+        const file = fileInput.files[0];
+        if (file) beforeView.src = URL.createObjectURL(file);
+    };
+
+    startBtn.onclick = async () => {
+        const key = apiKeyInput.value.trim();
+        const file = fileInput.files[0];
+
+        if (!key) return alert("Veuillez entrer votre clé API !");
+        if (!file) return alert("Veuillez choisir une photo !");
+
+        status.innerText = "⏳ Colorisation en cours... l'IA réfléchit...";
+        startBtn.disabled = true;
+        afterView.src = "";
+
+        const formData = new FormData();
+        formData.append('image', file);
+
+        try {
+            const response = await fetch('https://api.deepai.org/api/colorizer', {
+                method: 'POST',
+                headers: { 'api-key': key },
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (result.output_url) {
+                afterView.src = result.output_url;
+                dlLink.href = result.output_url;
+                dlLink.style.display = "inline-block";
+                status.innerText = "✅ Terminé !";
+            } else {
+                status.innerText = "❌ Erreur : " + (result.err || "Vérifiez votre clé API");
+                console.log(result);
+            }
+        } catch (err) {
+            status.innerText = "❌ Erreur de connexion (CORS). Essayez d'ouvrir ce fichier via un serveur local ou un autre navigateur.";
+            console.error(err);
+        } finally {
+            startBtn.disabled = false;
+        }
+    };
+</script>
+
+</body>
+</html>
